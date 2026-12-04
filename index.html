@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Супер-Игра: Русский язык</title>
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #388E3C;
+            --secondary: #2196F3;
+            --secondary-dark: #1976D2;
+            --accent: #FF9800;
+            --accent-dark: #F57C00;
+            --danger: #F44336;
+            --bg-gradient: linear-gradient(135deg, #e0f7fa 0%, #e8eaf6 100%);
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h1 {
+            color: var(--secondary-dark);
+            text-align: center;
+            margin: 10px 0 25px;
+            font-size: 2.4em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            letter-spacing: -0.5px;
+        }
+
+        /* Меню */
+        .menu {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 900px;
+        }
+        .menu-btn {
+            padding: 18px 25px;
+            font-size: 1.15em;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            background-color: var(--secondary);
+            color: white;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            flex: 1;
+            min-width: 200px;
+            font-weight: bold;
+            box-shadow: 0 6px 0 var(--secondary-dark), 0 8px 15px rgba(0,0,0,0.1);
+        }
+        .menu-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 var(--secondary-dark), 0 12px 20px rgba(0,0,0,0.15); }
+        .menu-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--secondary-dark); }
+        .menu-btn.active { background-color: var(--primary); box-shadow: 0 6px 0 var(--primary-dark), 0 8px 15px rgba(0,0,0,0.1); }
+
+        /* Игровое поле */
+        .game-area {
+            background: var(--card-bg);
+            padding: 35px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 850px;
+            text-align: center;
+            display: none;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+        .game-area.active { display: block; animation: popIn 0.4s ease-out; }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
+
+        .question-text {
+            font-size: 2.2em;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            font-weight: 700;
+        }
+
+        /* Стили для режима "Тексты" */
+        .text-container {
+            font-size: 1.7em;
+            line-height: 2;
+            text-align: left;
+            background: #f8fbff;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px dashed #b3d4fc;
+            margin-bottom: 25px;
+            color: #34495e;
+        }
+
+        /* Слово с пропуском */
+        .blank-word {
+            display: inline-block;
+            background-color: #fff3e0;
+            border-bottom: 3px dashed var(--accent);
+            padding: 0 8px;
+            margin: 0 3px;
+            border-radius: 8px;
+            font-weight: 800;
+            color: var(--accent-dark);
+            transition: all 0.3s ease;
+        }
+        .blank-word.filled {
+            background-color: #e8f5e9;
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary-dark);
+            animation: popSuccess 0.4s ease;
+        }
+        @keyframes popSuccess { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        .blank-word.active-blank {
+            background-color: #ffe082;
+            border-bottom: 3px solid var(--accent-dark);
+            color: var(--danger);
+            box-shadow: 0 0 0 4px rgba(255, 152, 0, 0.3);
+            transform: scale(1.1);
+        }
+
+        /* Выделение пропусков в одиночных словах */
+        .single-blank {
+            display: inline-block;
+            min-width: 50px;
+            border-bottom: 4px solid var(--secondary);
+            color: var(--secondary);
+            font-weight: 900;
+            margin: 0 8px;
+            text-align: center;
+            background-color: #e3f2fd;
+            border-radius: 10px 10px 0 0;
+            padding: 0 10px;
+        }
+
+        /* Кнопки с буквами */
+        .options {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .option-btn {
+            width: 85px;
+            height: 85px;
+            font-size: 2.4em;
+            border: none;
+            border-radius: 20px;
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 800;
+            box-shadow: 0 6px 0 #cfd8dc, 0 8px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .option-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 9px 0 #cfd8dc, 0 12px 20px rgba(0,0,0,0.15); }
+        .option-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #cfd8dc; }
+
+        .option-btn.correct {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 6px 0 var(--primary-dark), 0 8px 15px rgba(76, 175, 80, 0.3);
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        .option-btn.wrong {
+            background: var(--danger);
+            color: white;
+            box-shadow: 0 6px 0 #b71c1c, 0 8px 15px rgba(244, 67, 54, 0.3);
+            animation: shake 0.4s ease;
+        }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+
+        /* Сообщения */
+        .message {
+            margin-top: 20px;
+            font-size: 1.4em;
+            font-weight: 800;
+            min-height: 30px;
+            color: #7f8c8d;
+        }
+        .msg-correct { color: var(--primary); text-shadow: 0 2px 4px rgba(76, 175, 80, 0.3); }
+        .msg-wrong { color: var(--danger); }
+
+        /* Награды */
+        .awards-panel {
+            margin-top: 10px;
+            text-align: center;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 850px;
+            box-sizing: border-box;
+        }
+        .badge { font-size: 3em; margin: 0 15px; opacity: 0.2; filter: grayscale(100%); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: inline-block; }
+        .badge.earned { opacity: 1; filter: grayscale(0%); transform: scale(1.3) rotate(10deg); }
+
+        /* Статистика */
+        .report-panel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 850px;
+            margin-top: 20px;
+            box-sizing: border-box;
+        }
+        .report-title { font-size: 1.3em; font-weight: 800; color: var(--secondary-dark); margin-bottom: 15px; border-bottom: 2px dashed #eee; padding-bottom: 10px; }
+        .report-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
+        .report-item { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0; font-size: 1.1em; font-weight: 500; }
+        .report-item:last-child { border-bottom: none; }
+        .report-stats .green { color: var(--primary); font-weight: 800; }
+        .report-stats .red { color: var(--danger); font-weight: 800; }
+
+        .reset-btn {
+            margin-top: 15px; background: #eceff1; color: #546e7a; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-size: 1em; font-weight: bold; transition: background 0.2s;
+        }
+        .reset-btn:hover { background: #cfd8dc; }
+    </style>
+</head>
+<body>
+
+    <h1>🚀 Супер-Игра: Русский язык</h1>
+
+    <div class="menu">
+        <button class="menu-btn" onclick="startGame('vowels', event)">1. Безударные гласные</button>
+        <button class="menu-btn" onclick="startGame('text', event)">2. Тексты</button>
+        <button class="menu-btn" onclick="startGame('dictionary', event)">3. Словарные слова</button>
+    </div>
+
+    <div id="game-container" class="game-area">
+        <h2 id="game-title" style="color: var(--secondary-dark); margin-top:0; font-weight: 800;"></h2>
+
+        <div id="question-container">
+            <div class="question-text" id="word-display"></div>
+            <div class="text-container" id="text-display" style="display:none;"></div>
+
+            <div class="options" id="options-container"></div>
+        </div>
+
+        <div class="message" id="message-display"></div>
+
+        <!-- Кнопка "Дальше" (скрыта в режиме текстов) -->
+        <button class="menu-btn" id="next-btn" style="display:none; margin: 30px auto 0; padding: 16px 60px; background-color: var(--accent); box-shadow: 0 6px 0 var(--accent-dark), 0 8px 15px rgba(0,0,0,0.1);" onclick="nextQuestion()">Дальше ➡️</button>
+    </div>
+
+    <div class="awards-panel">
+        <h3 style="margin-top: 0; color: #7f8c8d; font-weight: bold;">Твои награды:</h3>
+        <span class="badge" id="badge-bronze" title="10 правильных ответов">🥉</span>
+        <span class="badge" id="badge-silver" title="30 правильных ответов">🥈</span>
+        <span class="badge" id="badge-gold" title="60 правильных ответов">🥇</span>
+        <span class="badge" id="badge-diamond" title="100 правильных ответов">💎</span>
+    </div>
+
+    <div class="report-panel">
+        <div class="report-title">📊 Статистика по дням</div>
+        <ul class="report-list" id="report-list"></ul>
+        <button class="reset-btn" onclick="resetAll()">Сбросить прогресс</button>
+    </div>
+
+    <script>
+        // --- 1. БАЗА ДАННЫХ ---
+
+        const vowelsData = [
+            { word: "В..сна", options: ["е", "и"], answer: "е", hint: "вёсны" },
+            { word: "В л..су", options: ["е", "и"], answer: "е", hint: "лес" },
+            { word: "На д..ревьях", options: ["е", "и"], answer: "е", hint: "дерево" },
+            { word: "Л..сточки", options: ["е", "и"], answer: "и", hint: "лист" },
+            { word: "Под н..гами", options: ["о", "а"], answer: "о", hint: "ноги" },
+            { word: "В с..ду", options: ["о", "а"], answer: "а", hint: "сад" },
+            { word: "Пл..ды", options: ["о", "а"], answer: "о", hint: "плод" },
+            { word: "У р..ки", options: ["е", "и"], answer: "е", hint: "реки" },
+            { word: "Б..жал", options: ["е", "и"], answer: "е", hint: "бег" },
+            { word: "К в..де", options: ["о", "а"], answer: "о", hint: "воды" },
+            { word: "На б..регу", options: ["е", "и"], answer: "е", hint: "берег" },
+            { word: "З..вут", options: ["о", "а"], answer: "о", hint: "зов" },
+            { word: "Во дв..ре", options: ["о", "а"], answer: "о", hint: "двор" },
+            { word: "Тр..щат", options: ["е", "и"], answer: "е", hint: "треск" },
+            { word: "Т..пло", options: ["е", "и"], answer: "е", hint: "тёплый" },
+            { word: "С..жу", options: ["е", "и"], answer: "и", hint: "сидя" },
+            { word: "Ч..таю", options: ["е", "и"], answer: "и", hint: "чтение" },
+            { word: "В д..ревне", options: ["е", "и"], answer: "е", hint: "деревня" },
+            { word: "П..сти", options: ["о", "а"], answer: "а", hint: "пас" },
+            { word: "Х..дили", options: ["о", "а"], answer: "о", hint: "ход" },
+            { word: "Св..ркнула", options: ["е", "и"], answer: "е", hint: "сверк" },
+            { word: "Застуч..л", options: ["а", "о"], answer: "а", hint: "стук" },
+            { word: "Ул..тают", options: ["е", "и"], answer: "е", hint: "лёт" },
+            { word: "С..ница", options: ["е", "и"], answer: "и", hint: "синий" },
+            { word: "К..рмушку", options: ["о", "а"], answer: "о", hint: "корм" },
+            { word: "Вст..ю", options: ["а", "о"], answer: "а", hint: "встал" },
+            { word: "Х..лодной", options: ["о", "а"], answer: "о", hint: "холод" },
+            { word: "Г..товит", options: ["о", "а"], answer: "о", hint: "готов" },
+            { word: "Стр..кочут", options: ["е", "и"], answer: "е", hint: "стрекот" },
+            { word: "Цв..тами", options: ["е", "и"], answer: "е", hint: "цвет" }
+        ];
+
+        const textsData = [
+            {
+                text: "Наступила в_сна. В л_су поют птицы. На д_ревьях распустились л_сточки. Под н_гами шуршит трава.",
+                answers: ["е", "е", "е", "и", "о"],
+                options: [["е", "и"], ["е", "и"], ["е", "и"], ["и", "е"], ["о", "а"]],
+                hints: ["вёсны", "лес", "дерево", "лист", "ноги"]
+            },
+            {
+                text: "У нас в с_ду растут яблони. На ветках зреют сладкие пл_ды. Мы часто ход_м по тр_пинке между грядками.",
+                answers: ["а", "о", "и", "о"],
+                options: [["а", "о"], ["о", "а"], ["и", "о"], ["о", "а"]],
+                hints: ["сад", "плод", "ходит", "тропка"]
+            },
+            {
+                text: "Летом мы жили у р_ки. По утрам я б_жал к в_де. В р_ке плавали быстрые рыбы. На б_регу росла зелёная осока.",
+                answers: ["е", "е", "о", "е", "е"],
+                options: [["е", "и"], ["е", "и"], ["о", "а"], ["е", "и"], ["е", "и"]],
+                hints: ["реки", "бег", "воды", "реки", "берег"]
+            },
+            {
+                text: "У меня есть верный друг. Его з_вут Коля. Мы вместе ход_м в школу. После уроков мы играем во дв_ре.",
+                answers: ["о", "и", "о"],
+                options: [["о", "а"], ["и", "о"], ["о", "а"]],
+                hints: ["зов", "ходит", "двор"]
+            },
+            {
+                text: "На улице тр_щат м_розы. Дома т_пло и уютно. Я с_жу и ч_таю интересную книгу. За окном метёт метель.",
+                answers: ["е", "о", "е", "и", "и"],
+                options: [["е", "и"], ["о", "а"], ["е", "и"], ["и", "е"], ["и", "е"]],
+                hints: ["треск", "словарное", "тёплый", "сидя", "чтение"]
+            },
+            {
+                text: "У бабушки в д_ревне есть корова и овцы. Летом я помогал ей п_сти стадо. Мы часто х_дили за грибами в ближний лес.",
+                answers: ["е", "а", "о"],
+                options: [["е", "и"], ["а", "о"], ["о", "а"]],
+                hints: ["деревня", "пас", "ход"]
+            },
+            {
+                text: "Надвигалась тёмная туча. Вдруг налетел сильный ветер. В небе св_ркнула молния. Скоро застуч_л по крыше первый дождь.",
+                answers: ["е", "а"],
+                options: [["е", "и"], ["а", "о"]],
+                hints: ["сверк", "стук"]
+            },
+            {
+                text: "Осенью многие птицы ул_тают на юг. Но с_ница и в_робей остаются зимовать. Зимой им трудно находить корм. Мы сделали для них к_рмушку.",
+                answers: ["е", "и", "о", "о"],
+                options: [["е", "и"], ["и", "е"], ["о", "а"], ["о", "а"]],
+                hints: ["лёт", "синий", "словарное", "корм"]
+            },
+            {
+                text: "Рано утром я вст_ю и делаю зарядку. Потом я умываюсь х_лодной водой. Мама г_товит вкусный завтрак. Пора собираться в школу.",
+                answers: ["а", "о", "о"],
+                options: [["а", "о"], ["о", "а"], ["о", "а"]],
+                hints: ["встал", "холод", "готов"]
+            },
+            {
+                text: "За деревней раскинулся большой зелёный луг. Там пасутся к_ровы и козы. В траве стр_кочут кузнечики. Над цв_тами летают пчёлы.",
+                answers: ["о", "е", "е"],
+                options: [["о", "а"], ["е", "и"], ["е", "и"]],
+                hints: ["словарное", "стрекот", "цвет"]
+            }
+        ];
+
+        const dictionaryData = [
+            { word: "_втомобиль", options: ["А", "О"], answer: "А" },
+            { word: "_гроном", options: ["А", "О"], answer: "А" },
+            { word: "_дрес", options: ["А", "О"], answer: "А" },
+            { word: "_ккуратный", options: ["А", "О"], answer: "А" },
+            { word: "_ллея", options: ["А", "О"], answer: "А" },
+            { word: "_лфавит", options: ["А", "О"], answer: "А" },
+            { word: "_прель", options: ["А", "О"], answer: "А" },
+            { word: "_рбуз", options: ["А", "О"], answer: "А" },
+            { word: "Б_рёза", options: ["Е", "И"], answer: "Е" },
+            { word: "Б_седа", options: ["Е", "И"], answer: "Е" },
+            { word: "Б_лет", options: ["И", "Е"], answer: "И" },
+            { word: "В_село", options: ["Е", "И"], answer: "Е" },
+            { word: "В_тер", options: ["Е", "И"], answer: "Е" },
+            { word: "В_робей", options: ["О", "А"], answer: "О" },
+            { word: "В_рона", options: ["О", "А"], answer: "О" },
+            { word: "Вч_ра", options: ["Е", "И"], answer: "Е" },
+            { word: "Г_зета", options: ["А", "О"], answer: "А" },
+            { word: "Гв_здика", options: ["О", "А"], answer: "О" },
+            { word: "Г_рой", options: ["Е", "И"], answer: "Е" },
+            { word: "Гор_д", options: ["О", "А"], answer: "О" },
+            { word: "Д_вочка", options: ["Е", "И"], answer: "Е" },
+            { word: "Д_журный", options: ["Е", "И"], answer: "Е" },
+            { word: "Д_кабрь", options: ["Е", "И"], answer: "Е" },
+            { word: "Д_ревня", options: ["Е", "И"], answer: "Е" },
+            { word: "Д_рога", options: ["О", "А"], answer: "О" },
+            { word: "Ж_лтый", options: ["Ё", "О"], answer: "Ё" },
+            { word: "Ж_лать", options: ["Е", "И"], answer: "Е" },
+            { word: "Ж_лезо", options: ["Е", "И"], answer: "Е" },
+            { word: "Ж_вотное", options: ["И", "Е"], answer: "И" },
+            { word: "З_вод", options: ["А", "О"], answer: "А" },
+            { word: "З_втра", options: ["А", "О"], answer: "А" },
+            { word: "З_втрак", options: ["А", "О"], answer: "А" },
+            { word: "З_ря", options: ["А", "О"], answer: "А" },
+            { word: "За_ц", options: ["Я", "Е"], answer: "Я" },
+            { word: "Зд_сь", options: ["Е", "И"], answer: "Е" },
+            { word: "Здра_ствуйте", options: ["В", "Ф"], answer: "В" },
+            { word: "З_мляника", options: ["Е", "И"], answer: "Е" },
+            { word: "Изв_ните", options: ["И", "Е"], answer: "И" },
+            { word: "Изд_лека", options: ["А", "О"], answer: "А" },
+            { word: "_ней", options: ["И", "Е"], answer: "И" },
+            { word: "Инж_нер", options: ["Е", "И"], answer: "Е" },
+            { word: "Инт_ресно", options: ["Е", "И"], answer: "Е" },
+            { word: "К_пуста", options: ["А", "О"], answer: "А" },
+            { word: "К_рандаш", options: ["А", "О"], answer: "А" },
+            { word: "К_ртина", options: ["А", "О"], answer: "А" },
+            { word: "Кла_", options: ["С", "СС"], answer: "СС" },
+            { word: "К_ньки", options: ["О", "А"], answer: "О" },
+            { word: "К_рова", options: ["О", "А"], answer: "О" },
+            { word: "Л_герь", options: ["А", "О"], answer: "А" },
+            { word: "Л_стница", options: ["Е", "И"], answer: "Е" },
+            { word: "Л_сица", options: ["И", "Е"], answer: "И" },
+            { word: "Л_пата", options: ["О", "А"], answer: "О" },
+            { word: "Л_гушка", options: ["Я", "Е"], answer: "Я" },
+            { word: "М_газин", options: ["А", "О"], answer: "А" },
+            { word: "М_лина", options: ["А", "О"], answer: "А" },
+            { word: "М_льчик", options: ["А", "О"], answer: "А" },
+            { word: "М_шина", options: ["А", "О"], answer: "А" },
+            { word: "М_бель", options: ["Е", "И"], answer: "Е" },
+            { word: "М_дведь", options: ["Е", "И"], answer: "Е" },
+            { word: "Мес_ц", options: ["Я", "Е"], answer: "Я" },
+            { word: "М_тель", options: ["Е", "И"], answer: "Е" },
+            { word: "М_тро", options: ["Е", "И"], answer: "Е" },
+            { word: "М_локо", options: ["О", "А"], answer: "О" },
+            { word: "М_лоток", options: ["О", "А"], answer: "О" },
+            { word: "М_рковь", options: ["О", "А"], answer: "О" },
+            { word: "М_роз", options: ["О", "А"], answer: "О" },
+            { word: "М_сква", options: ["О", "А"], answer: "О" },
+            { word: "Наз_д", options: ["А", "О"], answer: "А" },
+            { word: "Нал_во", options: ["Е", "И"], answer: "Е" },
+            { word: "Напр_во", options: ["А", "О"], answer: "А" },
+            { word: "Нар_д", options: ["О", "А"], answer: "О" },
+            { word: "Н_ябрь", options: ["О", "А"], answer: "О" },
+            { word: "_бед", options: ["О", "А"], answer: "О" },
+            { word: "_безьяна", options: ["О", "А"], answer: "О" },
+            { word: "_блако", options: ["О", "А"], answer: "О" },
+            { word: "_борона", options: ["О", "А"], answer: "О" },
+            { word: "_вёс", options: ["О", "А"], answer: "О" },
+            { word: "_вощи", options: ["О", "А"], answer: "О" },
+            { word: "_вца", options: ["О", "А"], answer: "О" },
+            { word: "_коло", options: ["О", "А"], answer: "О" },
+            { word: "_ктябрь", options: ["О", "А"], answer: "О" },
+            { word: "_рех", options: ["О", "А"], answer: "О" },
+            { word: "_сина", options: ["О", "А"], answer: "О" },
+            { word: "_тец", options: ["О", "А"], answer: "О" },
+            { word: "П_льто", options: ["А", "О"], answer: "А" },
+            { word: "П_нал", options: ["Е", "И"], answer: "Е" },
+            { word: "Пл_ток", options: ["А", "О"], answer: "А" },
+            { word: "Пос_да", options: ["У", "О"], answer: "У" },
+            { word: "Пр_щай", options: ["О", "А"], answer: "О" },
+            { word: "Р_бочий", options: ["А", "О"], answer: "А" },
+            { word: "Р_бота", options: ["А", "О"], answer: "А" },
+            { word: "Р_бята", options: ["Е", "И"], answer: "Е" },
+            { word: "Р_сунок", options: ["И", "Е"], answer: "И" },
+            { word: "Род_на", options: ["И", "Е"], answer: "И" },
+            { word: "Р_ссия", options: ["О", "А"], answer: "О" },
+            { word: "Ру_ский", options: ["С", "СС"], answer: "СС" },
+            { word: "С_поги", options: ["А", "О"], answer: "А" },
+            { word: "С_хар", options: ["А", "О"], answer: "А" },
+            { word: "С_нтябрь", options: ["Е", "И"], answer: "Е" },
+            { word: "Ск_ро", options: ["О", "А"], answer: "О" },
+            { word: "Сн_гирь", options: ["Е", "И"], answer: "Е" },
+            { word: "С_бака", options: ["О", "А"], answer: "О" },
+            { word: "С_рока", options: ["О", "А"], answer: "О" },
+            { word: "Сп_сибо", options: ["А", "О"], answer: "А" },
+            { word: "Ст_кан", options: ["А", "О"], answer: "А" },
+            { word: "Су_ота", options: ["Б", "ББ"], answer: "ББ" },
+            { word: "Т_релка", options: ["А", "О"], answer: "А" },
+            { word: "Т_традь", options: ["Е", "И"], answer: "Е" },
+            { word: "Т_варищ", options: ["О", "А"], answer: "О" },
+            { word: "Т_пор", options: ["О", "А"], answer: "О" },
+            { word: "_лица", options: ["У", "О"], answer: "У" },
+            { word: "_рожай", options: ["У", "О"], answer: "У" },
+            { word: "_ченик", options: ["У", "Ю"], answer: "У" },
+            { word: "Учит_льница", options: ["Е", "И"], answer: "Е" },
+            { word: "Ф_милия", options: ["А", "О"], answer: "А" },
+            { word: "Ф_враль", options: ["Е", "И"], answer: "Е" },
+            { word: "Х_зяин", options: ["О", "А"], answer: "О" },
+            { word: "Х_рошо", options: ["О", "А"], answer: "О" },
+            { word: "Ш_фёр", options: ["О", "А"], answer: "О" },
+            { word: "Шо_е", options: ["СС", "С"], answer: "СС" },
+            { word: "Щ_вель", options: ["А", "О"], answer: "А" },
+            { word: "_кскурсия", options: ["Э", "Е"], answer: "Э" },
+            { word: "_кран", options: ["Э", "Е"], answer: "Э" },
+            { word: "_лектричество", options: ["Э", "И"], answer: "Э" },
+            { word: "_блоко", options: ["Я", "Е"], answer: "Я" },
+            { word: "_года", options: ["Я", "Е"], answer: "Я" },
+            { word: "_зык", options: ["Я", "Е"], answer: "Я" },
+            { word: "_нварь", options: ["Я", "Е"], answer: "Я" }
+        ];
+
+        // --- 2. ПЕРЕМЕННЫЕ СОСТОЯНИЯ ---
+        let currentMode = '';
+        let currentQuestionIndex = 0;
+        let correctCount = 0;
+        let errorCount = 0;
+        let isAnswered = false;
+        let currentQueue = [];
+
+        // Для режима текстов
+        let currentTextBlankIndex = 0;
+        let currentTextData = null;
+        let textAdvanceTimeout = null; // Таймер для автоперехода
+
+        // --- 3. СИСТЕМА ОТЧЕТНОСТИ ---
+        let dailyStats = {};
+        let sessionStartTime = Date.now();
+
+        window.onload = () => {
+            loadStats();
+            setInterval(saveSessionTime, 60000);
+            window.addEventListener('beforeunload', saveSessionTime);
+        };
+
+        function getTodayDate() {
+            const now = new Date();
+            return `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+        }
+
+        function loadStats() {
+            const saved = localStorage.getItem('russianGame_stats_v7');
+            if (saved) {
+                dailyStats = JSON.parse(saved);
+                const today = getTodayDate();
+                if (!dailyStats[today]) {
+                    dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+                }
+                correctCount = dailyStats[today].correct || 0;
+                errorCount = dailyStats[today].errors || 0;
+                updateStatsUI();
+            } else {
+                const today = getTodayDate();
+                dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+            }
+            renderReport();
+        }
+
+        function saveSessionTime() {
+            const today = getTodayDate();
+            const elapsedMinutes = (Date.now() - sessionStartTime) / 60000;
+
+            if (elapsedMinutes > 0.1) {
+                if (!dailyStats[today]) dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+                dailyStats[today].time += elapsedMinutes;
+                sessionStartTime = Date.now();
+                saveStatsToStorage();
+            }
+        }
+
+        function saveStatsToStorage() {
+            localStorage.setItem('russianGame_stats_v7', JSON.stringify(dailyStats));
+            renderReport();
+        }
+
+        function updateStatsUI() {
+            const today = getTodayDate();
+            if (dailyStats[today]) {
+                correctCount = dailyStats[today].correct;
+                errorCount = dailyStats[today].errors;
+            }
+            saveStatsToStorage();
+            checkAwards();
+        }
+
+        function incrementCorrect() {
+            const today = getTodayDate();
+            if (!dailyStats[today]) dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+            dailyStats[today].correct++;
+            correctCount = dailyStats[today].correct;
+            updateStatsUI();
+        }
+
+        function incrementError() {
+            const today = getTodayDate();
+            if (!dailyStats[today]) dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+            dailyStats[today].errors++;
+            errorCount = dailyStats[today].errors;
+            updateStatsUI();
+        }
+
+        function renderReport() {
+            const list = document.getElementById('report-list');
+            list.innerHTML = '';
+
+            const sortedDates = Object.keys(dailyStats).sort((a, b) => {
+                const [d1, m1, y1] = a.split('.').map(Number);
+                const [d2, m2, y2] = b.split('.').map(Number);
+                return new Date(y2, m2-1, d2) - new Date(y1, m1-1, d1);
+            });
+
+            sortedDates.forEach(date => {
+                const data = dailyStats[date];
+                const timeMin = Math.round(data.time);
+                const li = document.createElement('li');
+                li.className = 'report-item';
+                li.innerHTML = `
+                    <span class="report-date">${date}</span>
+                    <span class="report-stats">
+                        Играл: ${timeMin} мин |
+                        <span class="green">✅ ${data.correct}</span> |
+                        <span class="red">❌ ${data.errors}</span>
+                    </span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function resetAll() {
+            if(confirm("Сбросить весь прогресс?")) {
+                localStorage.removeItem('russianGame_stats_v7');
+                dailyStats = {};
+                correctCount = 0;
+                errorCount = 0;
+                const today = getTodayDate();
+                dailyStats[today] = { time: 0, correct: 0, errors: 0 };
+                sessionStartTime = Date.now();
+                updateStatsUI();
+                renderReport();
+                document.getElementById('game-container').classList.remove('active');
+                document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            }
+        }
+
+        function checkAwards() {
+            const totalCorrect = Object.values(dailyStats).reduce((sum, day) => sum + day.correct, 0);
+            if (totalCorrect >= 10) document.getElementById('badge-bronze').classList.add('earned');
+            if (totalCorrect >= 30) document.getElementById('badge-silver').classList.add('earned');
+            if (totalCorrect >= 60) document.getElementById('badge-gold').classList.add('earned');
+            if (totalCorrect >= 100) document.getElementById('badge-diamond').classList.add('earned');
+        }
+
+        // --- 4. ЛОГИКА ИГРЫ ---
+        function startGame(mode, event) {
+            // Сбрасываем таймер автоперехода, если он был
+            if (textAdvanceTimeout) clearTimeout(textAdvanceTimeout);
+
+            currentMode = mode;
+            currentQuestionIndex = 0;
+            isAnswered = false;
+
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            if (event) event.target.classList.add('active');
+
+            document.getElementById('game-container').classList.add('active');
+            document.getElementById('message-display').innerText = '';
+            document.getElementById('next-btn').style.display = 'none';
+
+            if (mode === 'vowels') {
+                document.getElementById('game-title').innerText = 'Найди проверочное слово';
+                currentQueue = [...vowelsData].sort(() => Math.random() - 0.5);
+                document.getElementById('word-display').style.display = 'flex';
+                document.getElementById('text-display').style.display = 'none';
+                loadVowelQuestion();
+            } else if (mode === 'dictionary') {
+                document.getElementById('game-title').innerText = 'Словарные слова';
+                currentQueue = [...dictionaryData].sort(() => Math.random() - 0.5);
+                document.getElementById('word-display').style.display = 'flex';
+                document.getElementById('text-display').style.display = 'none';
+                loadDictionaryQuestion();
+            } else if (mode === 'text') {
+                document.getElementById('game-title').innerText = 'Заполни пропуски в тексте';
+                currentQueue = [...textsData].sort(() => Math.random() - 0.5);
+                currentTextBlankIndex = 0;
+                document.getElementById('word-display').style.display = 'none';
+                document.getElementById('text-display').style.display = 'block';
+                loadTextQuestion();
+            }
+        }
+
+        function loadVowelQuestion() {
+            if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+            const q = currentQueue[currentQuestionIndex];
+
+            let displayWord = q.word.replace('..', '<span class="single-blank">?</span>');
+            document.getElementById('word-display').innerHTML = displayWord;
+            renderOptions(q.options, q.answer, q.hint);
+        }
+
+        function loadDictionaryQuestion() {
+            if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+            const q = currentQueue[currentQuestionIndex];
+
+            let displayWord = q.word.replace('_', '<span class="single-blank">?</span>');
+            document.getElementById('word-display').innerHTML = displayWord;
+            renderOptions(q.options, q.answer, "Словарное слово");
+        }
+
+        function renderOptions(options, correctAnswer, hint) {
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(btn, opt, correctAnswer, hint);
+                optionsContainer.appendChild(btn);
+            });
+
+            isAnswered = false;
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('message-display').innerText = '';
+        }
+
+        function loadTextQuestion() {
+            if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+            currentTextData = currentQueue[currentQuestionIndex];
+
+            const words = currentTextData.text.split(' ');
+            let displayHTML = "";
+            let blankCounter = 0;
+
+            words.forEach(word => {
+                if (word.includes('_')) {
+                    if (blankCounter < currentTextBlankIndex) {
+                        // Пройденные слова - зеленые с буквой
+                        const correctLetter = currentTextData.answers[blankCounter];
+                        const filledWord = word.replace('_', correctLetter);
+                        displayHTML += `<span class="blank-word filled">${filledWord}</span> `;
+                    } else if (blankCounter === currentTextBlankIndex) {
+                        // Текущее слово - активное
+                        const wordWithQuestion = word.replace('_', '?');
+                        displayHTML += `<span class="blank-word active-blank" id="active-word-${blankCounter}">${wordWithQuestion}</span> `;
+                    } else {
+                        // Будущие слова - просто подчеркнутые
+                        displayHTML += `<span class="blank-word">${word}</span> `;
+                    }
+                    blankCounter++;
+                } else {
+                    displayHTML += word + " ";
+                }
+            });
+
+            document.getElementById('text-display').innerHTML = displayHTML;
+
+            const correctAnswer = currentTextData.answers[currentTextBlankIndex];
+            const optionsList = currentTextData.options[currentTextBlankIndex];
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...optionsList].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkTextAnswer(btn, opt, correctAnswer);
+                optionsContainer.appendChild(btn);
+            });
+
+            isAnswered = false;
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('message-display').innerText = '';
+        }
+
+        function checkAnswer(btn, selected, correct, hint) {
+            if (isAnswered) return;
+
+            const msgEl = document.getElementById('message-display');
+
+            if (selected === correct) {
+                isAnswered = true;
+                btn.classList.add('correct');
+                msgEl.innerText = "Правильно! 🎉 Молодец!";
+                msgEl.className = "message msg-correct";
+                incrementCorrect();
+
+                if (hint && hint !== "Словарное слово") {
+                    msgEl.innerText += ` (Проверка: ${hint})`;
+                }
+
+                document.querySelectorAll('#options-container .option-btn').forEach(b => b.disabled = true);
+                document.getElementById('next-btn').style.display = 'block';
+            } else {
+                btn.classList.add('wrong');
+                btn.disabled = true;
+                msgEl.innerText = "Ой, ошибка! 😢 Попробуй еще раз.";
+                msgEl.className = "message msg-wrong";
+                incrementError();
+            }
+        }
+
+        function checkTextAnswer(btn, selected, correct) {
+            if (isAnswered) return;
+
+            const msgEl = document.getElementById('message-display');
+
+            if (selected === correct) {
+                isAnswered = true;
+                btn.classList.add('correct');
+                msgEl.innerText = "Правильно! 🎉";
+                msgEl.className = "message msg-correct";
+                incrementCorrect();
+
+                document.querySelectorAll('#options-container .option-btn').forEach(b => b.disabled = true);
+
+                // Вставляем букву в текст
+                const activeWord = document.querySelector('.active-blank');
+                if (activeWord) {
+                    activeWord.innerText = activeWord.innerText.replace('?', correct);
+                    activeWord.classList.remove('active-blank');
+                    activeWord.classList.add('filled');
+                }
+
+                // АВТОМАТИЧЕСКИЙ ПЕРЕХОД ЧЕРЕЗ 1.2 СЕКУНДЫ
+                textAdvanceTimeout = setTimeout(() => {
+                    currentTextBlankIndex++;
+                    if (currentTextBlankIndex >= currentTextData.answers.length) {
+                        currentTextBlankIndex = 0;
+                        currentQuestionIndex++;
+                        if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+                        // Текст закончился, загружаем новый (с задержкой, чтобы ребенок увидел последнее слово)
+                        setTimeout(loadTextQuestion, 300);
+                    } else {
+                        loadTextQuestion();
+                    }
+                }, 1200);
+
+            } else {
+                btn.classList.add('wrong');
+                btn.disabled = true;
+                msgEl.innerText = "Ой, ошибка! 😢 Попробуй другую букву.";
+                msgEl.className = "message msg-wrong";
+                incrementError();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentMode === 'text') {
+                // Для текстов кнопка "Дальше" скрыта, но на всякий случай
+                if (textAdvanceTimeout) clearTimeout(textAdvanceTimeout);
+                currentTextBlankIndex++;
+                if (currentTextBlankIndex >= currentTextData.answers.length) {
+                    currentTextBlankIndex = 0;
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+                }
+                loadTextQuestion();
+            } else {
+                currentQuestionIndex++;
+                if (currentQuestionIndex >= currentQueue.length) currentQuestionIndex = 0;
+                if (currentMode === 'vowels') loadVowelQuestion();
+                else if (currentMode === 'dictionary') loadDictionaryQuestion();
+            }
+        }
+    </script>
+</body>
+</html>
